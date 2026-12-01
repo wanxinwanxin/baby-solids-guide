@@ -25,6 +25,7 @@ export const FOOD_SEARCH_TERMS: Record<string, string[]> = {
   "black-beans": ["black beans","black turtle beans","黑豆","黑芸豆","黑龟豆"],
   "blackberry": ["blackberry","黑莓"],
   "blueberry": ["blueberry","蓝莓"],
+  "bone-marrow": ["bone marrow","beef bone marrow","roasted bone marrow","marrow bones","marrow bone","骨髓","牛骨髓","猪骨髓","筒骨髓","棒骨髓"],
   "bread": ["bread","toast","面包","吐司","烤面包"],
   "broccoli": ["broccoli","西兰花","西蓝花","绿花椰"],
   "brussels-sprouts": ["brussels sprouts","sprouts","抱子甘蓝","孢子甘蓝","小圆白菜"],

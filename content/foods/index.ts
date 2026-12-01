@@ -17,6 +17,7 @@ import bison from "./bison";
 import blackBeans from "./black-beans";
 import blackberry from "./blackberry";
 import blueberry from "./blueberry";
+import boneMarrow from "./bone-marrow";
 import bread from "./bread";
 import broccoli from "./broccoli";
 import brusselsSprouts from "./brussels-sprouts";
@@ -185,6 +186,7 @@ export const allFoods: Food[] = [
   blackBeans,
   blackberry,
   blueberry,
+  boneMarrow,
   bread,
   broccoli,
   brusselsSprouts,
