@@ -13,6 +13,8 @@ import {
   useIntervention,
 } from "@/lib/hooks";
 import { formatNursingSeconds, nursingTotals } from "@/lib/care/nursing";
+import { recentSymptomLogs } from "@/lib/care/symptoms";
+import { useSymptomEntryText } from "@/lib/care/use-symptom-text";
 import { fmt } from "@/lib/i18n/config";
 import { useLocale, useMsgs } from "@/lib/i18n/LocaleProvider";
 import { ACTIVITY_EMOJI } from "@/lib/i18n/messages/activities";
@@ -259,6 +261,12 @@ export function FullDayToday({
     for (const b of bottles) if (b.amount) m.set(b.amount.unit, (m.get(b.amount.unit) ?? 0) + b.amount.value);
     return [...m.entries()].map(([unit, v]) => `${Math.round(v * 10) / 10} ${unit}`).join(" + ");
   }, [bottles]);
+  // Symptoms: the latest entry of the last two weeks, so an illness that
+  // started yesterday still shows this morning.
+  const recentSymptoms = useMemo(() => recentSymptomLogs(careLogs, now), [careLogs, now]);
+  const symptomsToday = careToday.filter((c) => c.kind === "symptom").length;
+  const symptomText = useSymptomEntryText();
+  const latestSymptom = recentSymptoms[0];
 
   const logEaten = (pick: Pick<ScoredFood, "slug" | "suggestedBand">) => {
     addLog({
@@ -445,6 +453,24 @@ export function FullDayToday({
         linkLabel={t.logActivity}
       />
     ),
+    symptoms: (
+      <StatCard
+        icon="🤒"
+        title={t.symptomsTitle}
+        value={latestSymptom ? symptomText(latestSymptom) : t.symptomsNone}
+        sub={
+          symptomsToday > 0
+            ? fmt(t.symptomsToday, { n: symptomsToday })
+            : latestSymptom
+              ? fmt(t.symptomsLastAt, {
+                  when: `${new Date(latestSymptom.at).toLocaleDateString(dateLocale, { weekday: "short" })} ${formatTime(new Date(latestSymptom.at).getTime(), locale)}`,
+                })
+              : undefined
+        }
+        href="/care#symptoms"
+        linkLabel={t.logSymptoms}
+      />
+    ),
   };
 
   const cardNames: Record<TodayWidgetId, { title: string; body: string; icon: string }> = {
@@ -455,6 +481,7 @@ export function FullDayToday({
     feeding: { title: t.feedingTitle, body: t.cardFeedingBody, icon: "🍼" },
     diapers: { title: t.diapersTitle, body: t.cardDiapersBody, icon: "💧" },
     activities: { title: t.activitiesTitle, body: t.cardActivitiesBody, icon: "🎈" },
+    symptoms: { title: t.symptomsTitle, body: t.cardSymptomsBody, icon: "🤒" },
   };
 
   const blocks = layoutBlocks(layout);

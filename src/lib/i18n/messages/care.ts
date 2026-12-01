@@ -1,16 +1,16 @@
 import type { Msgs } from "../config";
 
-/** /care — breastfeeds, bottles, and diaper changes, synced per family. */
+/** /care — breastfeeds, bottles, diaper changes, and symptoms, synced per family. */
 export const careMsgs = {
   metaTitle: { en: "Feeding & diapers", zh: "喂奶与尿布" },
   metaDescription: {
-    en: "Log breastfeeds, bottles, and diaper changes, synced to the whole family.",
-    zh: "记录亲喂、奶瓶和换尿布，与全家人的设备同步。",
+    en: "Log breastfeeds, bottles, diaper changes, and symptoms when the baby is unwell, synced to the whole family.",
+    zh: "记录亲喂、奶瓶、换尿布，以及宝宝不舒服时的症状，与全家人的设备同步。",
   },
   heading: { en: "Feeding & diapers", zh: "喂奶与尿布" },
   intro: {
-    en: "Breastfeeds, bottles, and diaper changes, in the same place as everything else.",
-    zh: "亲喂、奶瓶和尿布记录，和其他记录都在一个地方。",
+    en: "Breastfeeds, bottles, diaper changes, and symptoms when the baby is unwell, in the same place as everything else.",
+    zh: "亲喂、奶瓶、尿布，还有宝宝不舒服时的症状，和其他记录都在一个地方。",
   },
 
   setupTitle: { en: "Set up your baby first", zh: "请先填写宝宝信息" },
@@ -98,6 +98,58 @@ export const careMsgs = {
   kindDry: { en: "Dry", zh: "干爽" },
   logDiaperBtn: { en: "Log diaper", zh: "记录换尿布" },
   changedAt: { en: "Changed at", zh: "更换时间" },
+
+  // Symptoms (2026-11-30 feedback; src/app/care/SymptomsCard.tsx)
+  symptomsTitle: { en: "Symptoms", zh: "症状" },
+  symptomsIntro: {
+    en: "When the baby is unwell, note what you see. Each entry joins the list below, so the whole illness is in one place to show the doctor.",
+    zh: "宝宝不舒服时，把看到的情况记下来。每条记录都会排进下面的列表，整个生病过程一目了然，看医生时可以直接给医生看。",
+  },
+  symptomFever: { en: "Fever", zh: "发烧" },
+  symptomCough: { en: "Cough", zh: "咳嗽" },
+  symptomCongestion: { en: "Runny or stuffy nose", zh: "流鼻涕或鼻塞" },
+  symptomVomiting: { en: "Vomiting", zh: "呕吐" },
+  symptomDiarrhea: { en: "Diarrhea", zh: "腹泻" },
+  symptomRash: { en: "Rash", zh: "皮疹" },
+  symptomFussy: { en: "Fussy", zh: "烦躁哭闹" },
+  symptomSleepy: { en: "Sleepier than usual", zh: "比平时嗜睡" },
+  symptomEatingLess: { en: "Eating or drinking less", zh: "吃得或喝得少了" },
+  symptomFewerWet: { en: "Fewer wet diapers", zh: "湿尿布变少" },
+  temperatureLabel: { en: "Temperature", zh: "体温" },
+  /** {min}/{max} = the accepted range, {unit} = C or F. */
+  temperatureInvalid: {
+    en: "Enter a temperature between {min} and {max} °{unit}.",
+    zh: "请输入 {min} 到 {max} °{unit} 之间的体温。",
+  },
+  symptomNotePlaceholder: {
+    en: "Anything you noticed: how it started, a medicine and its dose, what the doctor said…",
+    zh: "看到的任何情况：怎么开始的、吃了什么药和剂量、医生怎么说……",
+  },
+  logSymptomsBtn: { en: "Log symptoms", zh: "记录症状" },
+  noticedAt: { en: "Noticed at", zh: "发现时间" },
+  symptomNeedsSomething: {
+    en: "Tap a symptom, enter a temperature, or write a note.",
+    zh: "请选一个症状、填写体温，或写一句备注。",
+  },
+  /** A symptom entry with only a note. */
+  symptomNoteOnly: { en: "Note", zh: "备注" },
+  /** {n} = days shown. */
+  symptomListTitle: { en: "Last {n} days", zh: "最近 {n} 天" },
+  symptomListEmpty: {
+    en: "Nothing logged in the last {n} days.",
+    zh: "最近 {n} 天没有症状记录。",
+  },
+  symptomSummary: { en: "{n} symptom entries", zh: "症状 {n} 条" },
+  feverCallNow: {
+    en: "A temperature of 100.4 °F (38 °C) or higher in a baby under 3 months needs a call to your pediatrician right away.",
+    zh: "不满 3 个月的宝宝，体温达到 38 °C（100.4 °F）或更高，请马上给儿科医生打电话。",
+  },
+  feverSource: { en: "AAP: when to call about a fever", zh: "美国儿科学会：发烧时何时联系医生（英文）" },
+  emergencySigns: {
+    en: "Trouble breathing, blue or gray lips, or a baby who is floppy or hard to wake: call 911 now, before logging anything.",
+    zh: "宝宝呼吸困难、嘴唇发青发灰，或者软弱无力、很难叫醒：请立即拨打 911，先别记录。",
+  },
+  emergencyLink: { en: "Safety & emergency", zh: "安全与紧急" },
 
   // Lists
   todayTitle: { en: "Today", zh: "今天" },

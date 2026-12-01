@@ -262,15 +262,41 @@ export type BreastSide = "left" | "right";
  */
 export type PlanEventKind = "fussy" | "nap_skipped" | "night_resettled" | "off_day";
 
+/**
+ * What a parent noticed while the baby was unwell (user feedback,
+ * 2026-11-30): "a section for symptoms so I can record anything I noticed
+ * throughout the course of any illness". A different vocabulary from
+ * SymptomId, which is the food-reaction triage table: these are the signs of
+ * an ordinary illness, and the note carries everything else.
+ */
+export const ILLNESS_SYMPTOMS = [
+  "fever",
+  "cough",
+  "congestion",
+  "vomiting",
+  "diarrhea",
+  "rash",
+  "fussy",
+  "sleepy",
+  "eating-less",
+  "fewer-wet-diapers",
+] as const;
+export type IllnessSymptom = (typeof ILLNESS_SYMPTOMS)[number];
+
+export type TemperatureUnit = "C" | "F";
+export type Temperature = { value: number; unit: TemperatureUnit };
+
 export type CareLog = {
   id: string;
   babyId: string;
   /**
    * "formula" is any bottle (the name predates breast-milk bottles; `milk`
    * says what was in it). "breast" is a feed at the breast, with `at` as
-   * its start and `nursing` as the time on each side.
+   * its start and `nursing` as the time on each side. "symptom" is what the
+   * parent noticed while the baby was unwell (`symptoms`, `temperature`,
+   * `notes`); an illness reads as a timeline of these entries.
    */
-  kind: "formula" | "diaper" | "event" | "breast";
+  kind: "formula" | "diaper" | "event" | "breast" | "symptom";
   /** ISO datetime, device clock. */
   at: string;
   amount?: { value: number; unit: FormulaUnit };
@@ -279,6 +305,13 @@ export type CareLog = {
   /** Set for kind "breast": seconds on each side, and the side it began on. */
   nursing?: { leftSec: number; rightSec: number; startSide?: BreastSide };
   diaper?: DiaperKind;
+  /**
+   * Set for kind "symptom". Typed open, like ActivityLog.activity, so a sign
+   * that a newer client adds survives a round trip through an older one.
+   */
+  symptoms?: (IllnessSymptom | (string & {}))[];
+  /** Set for kind "symptom" when the parent took a temperature. */
+  temperature?: Temperature;
   /** Set for kind "event". */
   event?: PlanEventKind;
   /**

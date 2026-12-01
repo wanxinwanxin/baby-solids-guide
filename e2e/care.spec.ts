@@ -4,7 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
  * Feeding & diapers (/care, Extras): time a breastfeed on both sides, type
  * in a past one, log formula and breast-milk bottles and a diaper, see them
  * in today's list with a summary, edit one, and reach the page from More
- * and from the log button.
+ * and from the log button. Symptoms: log entries through an illness, fix
+ * one, and see the latest on Full day Today.
  */
 
 const DAY = 86400000;
@@ -187,4 +188,67 @@ test("reaches /care from the More page", async ({ page }) => {
   await page.getByRole("link", { name: /Feeding & diapers/ }).click();
   await page.waitForURL("**/care");
   await expect(page.getByRole("heading", { name: "Feeding & diapers" })).toBeVisible();
+});
+
+test("logs symptoms through an illness, fixes one, and shows them on Full day Today", async ({ page }) => {
+  // Old enough for solids, so Today is the dashboard rather than the wait screen.
+  await completeOnboarding(page, "Buttons", 200);
+  await page.goto("/care#symptoms");
+  const card = page.locator("#symptoms");
+  await expect(card.getByText("Nothing logged in the last 14 days.")).toBeVisible();
+
+  // Nothing chosen yet, so there is nothing to log.
+  await expect(card.getByRole("button", { name: "Log symptoms", exact: true })).toBeDisabled();
+
+  await card.getByRole("button", { name: "Fever", exact: true }).click();
+  await card.getByRole("button", { name: "Cough", exact: true }).click();
+  await card.getByRole("button", { name: "°C", exact: true }).click();
+  await card.getByLabel("Temperature").fill("386");
+  await card.getByLabel("Note").fill("Woke twice coughing");
+  await card.getByRole("button", { name: "Log symptoms", exact: true }).click();
+  await card.getByRole("button", { name: "Save", exact: true }).click();
+  // A slipped decimal is refused, not saved.
+  await expect(card.getByText("Enter a temperature between 34 and 43 °C.")).toBeVisible();
+  await card.getByLabel("Temperature").fill("38.6");
+  await card.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(card.getByText("38.6 °C · Fever, Cough")).toBeVisible();
+  await expect(card.getByText("Woke twice coughing")).toBeVisible();
+  // It sits in today's care list too, with a count in the summary.
+  await expect(page.getByText("1 symptom entries")).toBeVisible();
+
+  // A note alone is an entry, too.
+  await card.getByLabel("Note").fill("Pulling at her left ear");
+  await card.getByRole("button", { name: "Log symptoms", exact: true }).click();
+  await card.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(card.getByText("Pulling at her left ear")).toBeVisible();
+
+  // Fix the temperature from its row.
+  const row = card.locator("li").filter({ hasText: "38.6 °C · Fever, Cough" });
+  await row.getByRole("button", { name: /^Edit/ }).click();
+  await row.getByLabel("Temperature").fill("39.1");
+  await row.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(card.getByText("39.1 °C · Fever, Cough")).toBeVisible();
+
+  await page.reload();
+  await expect(card.getByText("39.1 °C · Fever, Cough")).toBeVisible();
+
+  // Full day Today shows the latest entry and links back to the card.
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Switch to full day view" }).click();
+  await page.goto("/today");
+  await expect(page.getByText("2 entries today")).toBeVisible();
+  await page.getByRole("link", { name: "Log symptoms" }).click();
+  await page.waitForURL("**/care#symptoms");
+});
+
+test("under 3 months, a fever reading says to call the pediatrician", async ({ page }) => {
+  await completeOnboarding(page, "Pip", 40);
+  await page.goto("/care#symptoms");
+  const card = page.locator("#symptoms");
+  // English starts in °F.
+  await card.getByLabel("Temperature").fill("100.2");
+  await expect(card.getByRole("alert")).toHaveCount(0);
+  await card.getByLabel("Temperature").fill("100.6");
+  await expect(card.getByRole("alert")).toContainText("under 3 months needs a call to your pediatrician");
 });

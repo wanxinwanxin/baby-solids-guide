@@ -145,6 +145,7 @@ export function MobileTabBar() {
     { href: "/care#bottle", label: q.logBottle },
     { href: "/care#diaper", label: q.logDiaper },
     { href: "/sleep", label: q.logSleep },
+    { href: "/care#symptoms", label: q.logSymptom },
   ];
   const pickerItems = fullDay
     ? [{ href: "/log", label: q.logFood }, ...careItems]

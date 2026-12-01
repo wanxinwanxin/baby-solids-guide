@@ -42,6 +42,7 @@ import { TimeConfirm } from "@/components/TimeConfirm";
 import { cn } from "@/lib/utils";
 import { BreastfeedCard } from "./BreastfeedCard";
 import { NursingFields, readNursingDraft, type NursingDraft, type NursingError } from "./NursingFields";
+import { SymptomRow, SymptomsCard } from "./SymptomsCard";
 
 const MIN = 60 * 1000;
 const ML_PRESETS = [60, 90, 120, 150, 180];
@@ -524,12 +525,25 @@ export function CareClient() {
       parts.push(fmt(t.bottleSummary, { n: bottles.length, total: formatBottleTotal(bottles) }));
     }
     if (diapers.length > 0) parts.push(fmt(t.diaperSummary, { n: diapers.length }));
+    const symptoms = logs.filter((l) => l.kind === "symptom");
+    if (symptoms.length > 0) parts.push(fmt(t.symptomSummary, { n: symptoms.length }));
     if (sleepMin > 0) parts.push(fmt(t.sleepSummary, { dur: formatDuration(sleepMin, locale) }));
     return parts.join(" · ");
   };
 
+  /** One row of a day list: a plan moment, a symptom entry, or a feed or diaper. */
+  const logRow = (l: CareLog) =>
+    l.kind === "event" ? (
+      <EventRow key={l.id} log={l} />
+    ) : l.kind === "symptom" ? (
+      <SymptomRow key={l.id} log={l} onUpdate={updateCareLog} onDelete={deleteCareLog} />
+    ) : (
+      <CareRow key={l.id} log={l} kindLabels={kindLabels} onUpdate={updateCareLog} onDelete={deleteCareLog} />
+    );
+
   const todayBottles = todayLogs.filter((l) => l.kind === "formula");
   const todayDiapers = todayLogs.filter((l) => l.kind === "diaper");
+  const todaySymptoms = todayLogs.filter((l) => l.kind === "symptom");
   const lastBottle = careLogs
     .filter((l) => l.kind === "formula")
     .reduce<CareLog | null>((a, l) => (!a || l.at > a.at ? l : a), null);
@@ -696,6 +710,8 @@ export function CareClient() {
         </CardContent>
       </Card>
 
+      <SymptomsCard babyId={baby.id} birthDate={baby.birthDate} careLogs={careLogs} now={now} />
+
       <Card>
         <CardHeader>
           <CardTitle>{t.todayTitle}</CardTitle>
@@ -705,21 +721,7 @@ export function CareClient() {
             <p className="text-sm text-muted-foreground">{t.todayEmpty}</p>
           ) : (
             <>
-              <ul className="space-y-2">
-                {todayLogs.map((l) =>
-                  l.kind === "event" ? (
-                    <EventRow key={l.id} log={l} />
-                  ) : (
-                    <CareRow
-                      key={l.id}
-                      log={l}
-                      kindLabels={kindLabels}
-                      onUpdate={updateCareLog}
-                      onDelete={deleteCareLog}
-                    />
-                  ),
-                )}
-              </ul>
+              <ul className="space-y-2">{todayLogs.map(logRow)}</ul>
               <p className="text-sm text-muted-foreground">
                 {[
                   breastSummary(todayLogs, t, locale),
@@ -731,6 +733,9 @@ export function CareClient() {
                     : null,
                   todayDiapers.length > 0
                     ? fmt(t.diaperSummary, { n: todayDiapers.length })
+                    : null,
+                  todaySymptoms.length > 0
+                    ? fmt(t.symptomSummary, { n: todaySymptoms.length })
                     : null,
                 ]
                   .filter(Boolean)
@@ -787,21 +792,7 @@ export function CareClient() {
                           {dayLogs.length === 0 ? (
                             <p className="text-xs text-muted-foreground">{t.dayNoCare}</p>
                           ) : (
-                            <ul className="space-y-2">
-                              {dayLogs.map((l) =>
-                                l.kind === "event" ? (
-                                  <EventRow key={l.id} log={l} />
-                                ) : (
-                                  <CareRow
-                                    key={l.id}
-                                    log={l}
-                                    kindLabels={kindLabels}
-                                    onUpdate={updateCareLog}
-                                    onDelete={deleteCareLog}
-                                  />
-                                ),
-                              )}
-                            </ul>
+                            <ul className="space-y-2">{dayLogs.map(logRow)}</ul>
                           )}
                           {sleeps.length > 0 && (
                             <div className="space-y-1">

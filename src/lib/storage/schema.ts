@@ -145,10 +145,17 @@ export const sleepSessionSchema = z.object({
 /** The longest time one side of a breastfeed can record: four hours. */
 export const NURSING_SIDE_MAX_SEC = 4 * 60 * 60;
 
+/**
+ * The body temperatures a symptom entry accepts, per unit. Wide enough for
+ * any real reading, narrow enough that a slipped decimal (384) or the wrong
+ * unit (38 °F) is refused instead of synced to the family.
+ */
+export const TEMPERATURE_RANGE = { C: { min: 34, max: 43 }, F: { min: 93, max: 110 } } as const;
+
 export const careLogSchema = z.object({
   id: z.string().min(1),
   babyId: z.string().min(1),
-  kind: z.enum(["formula", "diaper", "event", "breast"]),
+  kind: z.enum(["formula", "diaper", "event", "breast", "symptom"]),
   at: isoDateTime,
   // Bounded like exposure quantities: a slipped decimal can't sync as a
   // 5-liter bottle.
@@ -167,11 +174,23 @@ export const careLogSchema = z.object({
     .refine((n) => n.leftSec + n.rightSec > 0, "A feed needs time on at least one side.")
     .optional(),
   diaper: z.enum(["wet", "dirty", "mixed", "dry"]).optional(),
+  // Illness signs (2026-11-30). Any short string, not an enum, for the same
+  // reason as activityLogSchema.activity: a newer client's signs must survive
+  // a round trip through an older client or server.
+  symptoms: z.array(z.string().min(1).max(40)).max(20).optional(),
+  temperature: z
+    .object({ value: z.number(), unit: z.enum(["C", "F"]) })
+    .refine(
+      (t) => t.value >= TEMPERATURE_RANGE[t.unit].min && t.value <= TEMPERATURE_RANGE[t.unit].max,
+      "That temperature is outside the range a thermometer reads on a baby.",
+    )
+    .optional(),
   event: z.enum(["fussy", "nap_skipped", "night_resettled", "off_day"]).optional(),
   plan: z.object({ windowAt: isoDateTime, targetMl: z.number().positive().max(500) }).optional(),
   settleMinutes: z.number().int().min(0).max(600).optional(),
-  // A free-text note on a bottle or change: which formula, spit-up, how it
-  // went. Bounded so a pasted document cannot sync as a log line.
+  // A free-text note on a bottle, change, or symptom entry: which formula,
+  // spit-up, what the doctor said. Bounded so a pasted document cannot sync
+  // as a log line.
   notes: z.string().max(500).optional(),
   updatedAt: isoDateTime.optional(),
 });

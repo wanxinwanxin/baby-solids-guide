@@ -19,15 +19,23 @@ describe("normalizeTodayLayout", () => {
   it("keeps a saved order and drops unknown and repeated ids", () => {
     const saved = { order: ["sleep", "reading", "sleep", "todo", "progress", "solids", "feeding", "diapers", "activities"], hidden: ["diapers", "nope"] };
     expect(normalizeTodayLayout(saved)).toEqual({
-      order: ["sleep", "todo", "progress", "solids", "feeding", "diapers", "activities"],
+      order: ["sleep", "todo", "progress", "solids", "feeding", "diapers", "activities", "symptoms"],
       hidden: ["diapers"],
     });
   });
 
   it("puts a card the saved order lacks after its default neighbor", () => {
     const { order } = normalizeTodayLayout({ order: ["sleep", "todo", "solids", "feeding", "diapers"] });
-    expect(order).toEqual(["progress", "sleep", "todo", "solids", "feeding", "diapers", "activities"]);
+    expect(order).toEqual(["progress", "sleep", "todo", "solids", "feeding", "diapers", "activities", "symptoms"]);
     expect([...order].sort()).toEqual([...TODAY_WIDGET_IDS].sort());
+  });
+
+  it("shows the symptoms card after activities on a layout saved before it existed", () => {
+    const saved = { order: ["activities", "progress", "todo", "solids", "sleep", "feeding", "diapers"], hidden: ["sleep"] };
+    expect(normalizeTodayLayout(saved)).toEqual({
+      order: ["activities", "symptoms", "progress", "todo", "solids", "sleep", "feeding", "diapers"],
+      hidden: ["sleep"],
+    });
   });
 });
 
@@ -36,7 +44,7 @@ describe("moveWidget and toggleWidget", () => {
     const up = moveWidget(DEFAULT_TODAY_LAYOUT, "sleep", -1);
     expect(up.order.slice(0, 4)).toEqual(["progress", "todo", "sleep", "solids"]);
     expect(moveWidget(DEFAULT_TODAY_LAYOUT, "progress", -1)).toBe(DEFAULT_TODAY_LAYOUT);
-    expect(moveWidget(DEFAULT_TODAY_LAYOUT, "activities", 1)).toBe(DEFAULT_TODAY_LAYOUT);
+    expect(moveWidget(DEFAULT_TODAY_LAYOUT, "symptoms", 1)).toBe(DEFAULT_TODAY_LAYOUT);
   });
 
   it("hides and shows a card", () => {
@@ -51,7 +59,7 @@ describe("layoutBlocks", () => {
     expect(layoutBlocks(DEFAULT_TODAY_LAYOUT)).toEqual([
       { kind: "card", id: "progress" },
       { kind: "card", id: "todo" },
-      { kind: "stats", ids: ["solids", "sleep", "feeding", "diapers", "activities"], first: true },
+      { kind: "stats", ids: ["solids", "sleep", "feeding", "diapers", "activities", "symptoms"], first: true },
     ]);
   });
 

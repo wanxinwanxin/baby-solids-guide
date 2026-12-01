@@ -138,6 +138,16 @@ const FEATURES: Feature[] = [
     ],
   },
   {
+    href: "/care#symptoms",
+    en: "Symptoms",
+    zh: "症状",
+    keywords: [
+      "symptom", "sick", "illness", "ill", "unwell", "fever", "temperature", "cough", "cold",
+      "runny nose", "congestion", "vomit", "thermometer", "medicine",
+      "生病", "不舒服", "发烧", "发热", "体温", "咳嗽", "感冒", "流鼻涕", "鼻塞", "吃药",
+    ],
+  },
+  {
     href: "/sleep",
     en: "Sleep windows",
     zh: "睡眠时段",

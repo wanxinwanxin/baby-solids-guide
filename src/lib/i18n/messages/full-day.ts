@@ -61,6 +61,14 @@ export const fullDayMsgs = {
   activitiesTitle: { en: "Activities", zh: "亲子活动" },
   activitiesCount: { en: "{n} logged", zh: "记了 {n} 次" },
   logActivity: { en: "Log activity", zh: "记录活动" },
+  // Symptoms card (2026-11-30 feedback)
+  symptomsTitle: { en: "Symptoms", zh: "症状" },
+  symptomsNone: { en: "None noted", zh: "没有记录" },
+  /** {n} symptom entries today. */
+  symptomsToday: { en: "{n} entries today", zh: "今天记了 {n} 条" },
+  /** {when} = "Sat 3:10 PM" for the latest entry of the last two weeks. */
+  symptomsLastAt: { en: "Last: {when}", zh: "最近一条：{when}" },
+  logSymptoms: { en: "Log symptoms", zh: "记录症状" },
 
   // Quick actions / links
   logFood: { en: "Log food", zh: "记辅食" },
@@ -69,6 +77,7 @@ export const fullDayMsgs = {
   logFeed: { en: "Log feed", zh: "记喂奶" },
   logDiaper: { en: "Diaper", zh: "尿布" },
   logSleep: { en: "Sleep", zh: "睡眠" },
+  logSymptom: { en: "Symptoms", zh: "症状" },
   history: { en: "History", zh: "历史" },
   plan: { en: "Plan", zh: "计划" },
   open: { en: "Open", zh: "打开" },
@@ -102,4 +111,8 @@ export const fullDayMsgs = {
   cardFeedingBody: { en: "Bottles and breastfeeds today", zh: "今天的奶瓶和亲喂" },
   cardDiapersBody: { en: "Diaper changes today", zh: "今天换尿布的次数" },
   cardActivitiesBody: { en: "Activities done today", zh: "今天做过的亲子活动" },
+  cardSymptomsBody: {
+    en: "What you noticed while the baby is unwell",
+    zh: "宝宝不舒服时记下的症状",
+  },
 } satisfies Msgs;

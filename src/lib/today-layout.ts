@@ -15,6 +15,8 @@ export const TODAY_WIDGET_IDS = [
   "feeding",
   "diapers",
   "activities",
+  // 2026-11-30 feedback: what the parent noticed while the baby is unwell.
+  "symptoms",
 ] as const;
 
 export type TodayWidgetId = (typeof TODAY_WIDGET_IDS)[number];
@@ -26,6 +28,7 @@ export const STAT_WIDGETS: ReadonlySet<TodayWidgetId> = new Set([
   "feeding",
   "diapers",
   "activities",
+  "symptoms",
 ]);
 
 export type TodayLayout = { order: TodayWidgetId[]; hidden: TodayWidgetId[] };
