@@ -427,6 +427,10 @@ function WizardForm({
 
   function buildProfile(): BabyProfile {
     return {
+      // Keep what the wizard doesn't ask about (intervention mode, cleared
+      // foods, the allergen order, the modules the family turned off): an
+      // edit of the name must not reset them.
+      ...baby,
       id: baby?.id ?? newId(),
       nickname: nickname.trim() || "Baby",
       birthDate,
