@@ -92,6 +92,11 @@ export const SOURCES = {
     url: "https://www.accessdata.fda.gov/cms_ia/importalert_63.html",
     retrievedOn: "2026-09-11",
   },
+  fdaProduce: {
+    label: "FDA — Selecting and Serving Produce Safely",
+    url: "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely",
+    retrievedOn: "2026-11-30",
+  },
 } satisfies Record<string, SourceRef>;
 
 export type SourceKey = keyof typeof SOURCES;

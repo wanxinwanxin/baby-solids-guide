@@ -103,6 +103,7 @@ import papaya from "./papaya";
 import paprika from "./paprika";
 import parsnip from "./parsnip";
 import pasta from "./pasta";
+import peaShoots from "./pea-shoots";
 import peach from "./peach";
 import peanutButter from "./peanut-butter";
 import pear from "./pear";
@@ -272,6 +273,7 @@ export const allFoods: Food[] = [
   paprika,
   parsnip,
   pasta,
+  peaShoots,
   peach,
   peanutButter,
   pear,

@@ -111,6 +111,7 @@ export const FOOD_SEARCH_TERMS: Record<string, string[]> = {
   "paprika": ["paprika","sweet paprika","红椒粉","甜椒粉","匈牙利红椒粉"],
   "parsnip": ["parsnip","欧防风","欧洲防风","欧洲萝卜"],
   "pasta": ["pasta","noodles","macaroni","意大利面","意面","通心粉","面条"],
+  "pea-shoots": ["pea shoots","pea sprouts","pea tips","pea tendrils","pea greens","dou miao","豌豆苗","豆苗","豌豆尖","豌豆芽"],
   "peach": ["peach","nectarine","桃子","水蜜桃","毛桃","桃"],
   "peanut-butter": ["peanut butter","peanut","花生酱","花生"],
   "pear": ["pear","梨","梨子","香梨","西洋梨"],

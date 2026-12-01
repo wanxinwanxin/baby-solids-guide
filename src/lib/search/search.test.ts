@@ -93,7 +93,7 @@ describe("food picker ranking (src/lib/search/rank.ts)", () => {
     }
     // Foods actually named Pea* lead; "pear" ties with "peas" on the prefix
     // rule and on name length, so assert the cluster, not one winner.
-    expect(hits.slice(0, 4).sort()).toEqual(["peach", "peanut-butter", "pear", "peas"]);
+    expect(hits.slice(0, 5).sort()).toEqual(["pea-shoots", "peach", "peanut-butter", "pear", "peas"]);
   });
 
   it("ranks a name hit above a hit on someone else's alias", () => {

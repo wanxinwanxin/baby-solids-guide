@@ -103,6 +103,7 @@ import papaya from "./papaya";
 import paprika from "./paprika";
 import parsnip from "./parsnip";
 import pasta from "./pasta";
+import peaShoots from "./pea-shoots";
 import peach from "./peach";
 import peanutButter from "./peanut-butter";
 import pear from "./pear";
@@ -269,6 +270,7 @@ export const ZH_FOODS: Record<string, FoodL10n> = {
   [paprika.slug]: paprika,
   [parsnip.slug]: parsnip,
   [pasta.slug]: pasta,
+  [peaShoots.slug]: peaShoots,
   [peach.slug]: peach,
   [peanutButter.slug]: peanutButter,
   [pear.slug]: pear,
