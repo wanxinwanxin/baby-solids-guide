@@ -47,6 +47,18 @@ describe("moveWidget and toggleWidget", () => {
     expect(moveWidget(DEFAULT_TODAY_LAYOUT, "symptoms", 1)).toBe(DEFAULT_TODAY_LAYOUT);
   });
 
+  it("moves past the cards of a module that is turned off, which keep their places", () => {
+    // Default order: progress, todo, solids, sleep, feeding, diapers, activities, symptoms.
+    const noSleepOrFeeding = (id: string) => id !== "sleep" && id !== "feeding";
+    const up = moveWidget(DEFAULT_TODAY_LAYOUT, "diapers", -1, noSleepOrFeeding);
+    expect(up.order).toEqual(["progress", "todo", "diapers", "sleep", "feeding", "solids", "activities", "symptoms"]);
+    const down = moveWidget(DEFAULT_TODAY_LAYOUT, "solids", 1, noSleepOrFeeding);
+    expect(down.order).toEqual(["progress", "todo", "diapers", "sleep", "feeding", "solids", "activities", "symptoms"]);
+    // Only unavailable cards below: nothing to move past.
+    const noTail = (id: string) => id !== "activities" && id !== "symptoms";
+    expect(moveWidget(DEFAULT_TODAY_LAYOUT, "diapers", 1, noTail)).toBe(DEFAULT_TODAY_LAYOUT);
+  });
+
   it("hides and shows a card", () => {
     const hidden = toggleWidget(toggleWidget(DEFAULT_TODAY_LAYOUT, "diapers"), "progress");
     expect(hidden.hidden).toEqual(["progress", "diapers"]);
@@ -74,6 +86,17 @@ describe("layoutBlocks", () => {
       { kind: "stats", ids: ["solids"], first: false },
       { kind: "card", id: "progress" },
       { kind: "stats", ids: ["activities"], first: false },
+    ]);
+  });
+
+  it("skips the cards of a module that is turned off, and joins the grids around them", () => {
+    const layout: TodayLayout = {
+      order: ["solids", "progress", "sleep", "todo", "feeding", "diapers", "activities", "symptoms"],
+      hidden: ["symptoms"],
+    };
+    const available = (id: string) => id !== "progress" && id !== "todo";
+    expect(layoutBlocks(layout, available)).toEqual([
+      { kind: "stats", ids: ["solids", "sleep", "feeding", "diapers", "activities"], first: true },
     ]);
   });
 

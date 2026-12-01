@@ -219,6 +219,53 @@ describe("GuideStore v2 (multi-baby, local-first)", () => {
   });
 });
 
+describe("setModuleOn (design/modules.md)", () => {
+  it("saves the turned-off modules on the active baby's profile and re-stamps it for sync", async () => {
+    const s = useGuideStore.getState();
+    s.saveBaby(makeBaby("b1"));
+    s.saveBaby(makeBaby("b2", "Sib"));
+    const before = active()!.updatedAt!;
+    await new Promise((r) => setTimeout(r, 2));
+    useGuideStore.getState().setModuleOn("breastfeeding", false);
+    expect(active()?.modulesOff).toEqual(["breastfeeding"]);
+    expect(active()!.updatedAt! > before).toBe(true);
+    // The other baby keeps every module.
+    expect(useGuideStore.getState().babies.find((b) => b.id === "b2")?.modulesOff).toBeUndefined();
+    useGuideStore.getState().setModuleOn("breastfeeding", true);
+    expect(active()?.modulesOff).toEqual([]);
+  });
+
+  it("refuses to turn off what the feeding and sleep plan keeps on", () => {
+    const plan = {
+      enabled: true,
+      goals: [],
+      startedOn: "2026-11-01",
+      step: 1,
+      flexMin: 15,
+      feedWindows: [],
+      naps: [],
+    };
+    useGuideStore.getState().saveBaby({ ...makeBaby(), intervention: plan });
+    useGuideStore.getState().setModuleOn("bottles", false);
+    useGuideStore.getState().setModuleOn("sleep", false);
+    useGuideStore.getState().setModuleOn("diapers", false);
+    expect(active()?.modulesOff).toEqual(["diapers"]);
+  });
+
+  it("does nothing without a baby", () => {
+    useGuideStore.getState().setModuleOn("sleep", false);
+    expect(useGuideStore.getState().babies).toEqual([]);
+  });
+
+  it("survives a backup export and import, unknown ids included", () => {
+    useGuideStore.getState().saveBaby({ ...makeBaby(), modulesOff: ["pumping", "sleep"] });
+    const json = useGuideStore.getState().exportJson();
+    useGuideStore.getState().reset();
+    expect(useGuideStore.getState().importJson(json).ok).toBe(true);
+    expect(active()?.modulesOff).toEqual(["pumping", "sleep"]);
+  });
+});
+
 describe("updateLog (journal edits)", () => {
   beforeEach(() => {
     useGuideStore.getState().reset();

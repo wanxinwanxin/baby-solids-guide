@@ -66,6 +66,8 @@ export const babyProfileSchema = z.object({
   disclaimerAcknowledgedAt: z.string().optional(),
   intervention: interventionSchema.optional(),
   clearedFoods: z.array(z.string().min(1).max(80)).max(500).optional(),
+  // Open strings like activity ids: a module a later release adds survives.
+  modulesOff: z.array(z.string().min(1).max(40)).max(50).optional(),
   updatedAt: isoDateTime.optional(),
 });
 

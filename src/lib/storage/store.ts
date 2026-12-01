@@ -30,6 +30,7 @@ import { migrateLegacyPlan } from "@/lib/planner";
 import { mergeSnapshots } from "@/lib/sync/merge";
 import { deletePhoto } from "@/lib/media/photos";
 import type { TodayLayout } from "@/lib/today-layout";
+import { lockedModules, withModule, type ModuleId } from "@/lib/modules";
 
 /**
  * GuideStore (ROADMAP §5.6, Part II) — the only module allowed to touch
@@ -105,6 +106,12 @@ export type GuideState = {
   setOverride: (o: AllergenOverride) => void;
   clearOverride: (babyId: string, allergenId: AllergenId) => void;
   setTextureStage: (s: TextureStage) => void;
+  /**
+   * Turn one tracker on or off for the active baby (design/modules.md).
+   * Saved on the profile, so it syncs to the family. A module the plan
+   * keeps on (lockedModules) cannot be turned off.
+   */
+  setModuleOn: (id: ModuleId, on: boolean) => void;
   addCheckIns: (items: CheckIn[]) => void;
   resolveCheckIn: (id: string, status: "done" | "dismissed") => void;
   setPlan: (plan: Plan) => void;
@@ -438,6 +445,12 @@ export const useGuideStore = create<GuideState>()(
       setTextureStage: (textureStage) => {
         const baby = selectActiveBaby(get());
         if (baby) get().saveBaby({ ...baby, textureStage });
+      },
+
+      setModuleOn: (id, on) => {
+        const baby = selectActiveBaby(get());
+        if (!baby || (!on && lockedModules(baby).includes(id))) return;
+        get().saveBaby({ ...baby, modulesOff: withModule(baby.modulesOff, id, on) });
       },
 
       addCheckIns: (items) =>

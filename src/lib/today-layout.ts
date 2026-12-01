@@ -62,12 +62,28 @@ export function normalizeTodayLayout(
   return { order, hidden };
 }
 
-/** Move one card up (-1) or down (+1). A move past either end does nothing. */
-export function moveWidget(layout: TodayLayout, id: TodayWidgetId, delta: -1 | 1): TodayLayout {
+/** Whether a card can show at all; a card of a module that is turned off cannot. */
+export type WidgetAvailable = (id: TodayWidgetId) => boolean;
+
+const always: WidgetAvailable = () => true;
+
+/**
+ * Move one card up (-1) or down (+1), past the cards that cannot show
+ * (design/modules.md), so each tap visibly moves it. A move past either end
+ * does nothing. The cards it skips keep their places.
+ */
+export function moveWidget(
+  layout: TodayLayout,
+  id: TodayWidgetId,
+  delta: -1 | 1,
+  available: WidgetAvailable = always,
+): TodayLayout {
   const order = [...layout.order];
   const from = order.indexOf(id);
-  const to = from + delta;
-  if (from < 0 || to < 0 || to >= order.length) return layout;
+  if (from < 0) return layout;
+  let to = from + delta;
+  while (to >= 0 && to < order.length && !available(order[to])) to += delta;
+  if (to < 0 || to >= order.length) return layout;
   [order[from], order[to]] = [order[to], order[from]];
   return { ...layout, order };
 }
@@ -85,12 +101,16 @@ export type LayoutBlock =
   /** Stat cards that come one after the other. `first` marks the first grid on the page. */
   | { kind: "stats"; ids: TodayWidgetId[]; first: boolean };
 
-/** The visible cards in order, with neighboring stat cards grouped into one grid. */
-export function layoutBlocks(layout: TodayLayout): LayoutBlock[] {
+/**
+ * The visible cards in order, with neighboring stat cards grouped into one
+ * grid. A card shows when this device did not hide it and it is available
+ * (its module is on).
+ */
+export function layoutBlocks(layout: TodayLayout, available: WidgetAvailable = always): LayoutBlock[] {
   const blocks: LayoutBlock[] = [];
   let sawStats = false;
   for (const id of layout.order) {
-    if (layout.hidden.includes(id)) continue;
+    if (layout.hidden.includes(id) || !available(id)) continue;
     const last = blocks.at(-1);
     if (!STAT_WIDGETS.has(id)) blocks.push({ kind: "card", id });
     else if (last?.kind === "stats") last.ids.push(id);

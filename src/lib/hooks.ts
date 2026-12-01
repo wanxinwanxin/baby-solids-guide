@@ -13,6 +13,7 @@ import type {
   SleepSession,
 } from "@/lib/storage/types";
 import { isEmptyPlan, useGuideStore } from "@/lib/storage/store";
+import { enabledModules, type ModuleId } from "@/lib/modules";
 
 const emptySubscribe = () => () => {};
 
@@ -102,4 +103,15 @@ export function useActivePlan(): Plan | null {
 export function useIntervention(): Intervention | null {
   const baby = useActiveBaby();
   return baby?.intervention?.enabled ? baby.intervention : null;
+}
+
+/**
+ * The trackers that are on for the active baby (design/modules.md). The
+ * server cannot read the local profile, so until hydration every module
+ * reads as on, which keeps the first client render equal to the server's.
+ */
+export function useModules(): ReadonlySet<ModuleId> {
+  const hydrated = useHydrated();
+  const baby = useActiveBaby();
+  return useMemo(() => enabledModules(hydrated ? baby : null), [hydrated, baby]);
 }

@@ -90,6 +90,14 @@ export type BabyProfile = {
    * the history changes. Lives on the profile so it syncs to the family.
    */
   clearedFoods?: string[];
+  /**
+   * The trackers the family turned off, by module id (feedback 2026-12-01;
+   * design/modules.md). Absent or empty means every module is on, and a
+   * module a later release adds starts on. Open strings, so an id from a
+   * newer app version survives an older one. Lives on the profile so the
+   * choice reaches every member's device. Read it through enabledModules.
+   */
+  modulesOff?: string[];
   updatedAt?: string; // ISO datetime — LWW sync ordering (Phase 6)
 };
 
