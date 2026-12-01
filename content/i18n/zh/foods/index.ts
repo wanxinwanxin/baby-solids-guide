@@ -18,6 +18,7 @@ import bison from "./bison";
 import blackBeans from "./black-beans";
 import blackberry from "./blackberry";
 import blueberry from "./blueberry";
+import bokChoy from "./bok-choy";
 import boneMarrow from "./bone-marrow";
 import bread from "./bread";
 import broccoli from "./broccoli";
@@ -186,6 +187,7 @@ export const ZH_FOODS: Record<string, FoodL10n> = {
   [blackBeans.slug]: blackBeans,
   [blackberry.slug]: blackberry,
   [blueberry.slug]: blueberry,
+  [bokChoy.slug]: bokChoy,
   [boneMarrow.slug]: boneMarrow,
   [bread.slug]: bread,
   [broccoli.slug]: broccoli,
