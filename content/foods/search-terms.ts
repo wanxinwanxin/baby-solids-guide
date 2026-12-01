@@ -12,6 +12,7 @@ export const FOOD_SEARCH_TERMS: Record<string, string[]> = {
   "amaranth": ["amaranth","苋米","苋菜籽","籽粒苋"],
   "apple": ["apple","苹果","苹果泥"],
   "apricot": ["apricot","杏","杏子","杏干"],
+  "arugula": ["arugula","rocket","roquette","rucola","garden rocket","wild rocket","baby arugula","芝麻菜","火箭菜","芝麻生菜"],
   "asparagus": ["asparagus","芦笋","露笋"],
   "avocado-oil": ["avocado oil","牛油果油","鳄梨油","酪梨油"],
   "avocado": ["avocado","牛油果","鳄梨","酪梨"],

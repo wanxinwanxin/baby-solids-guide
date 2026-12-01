@@ -4,6 +4,7 @@ import almondButter from "./almond-butter";
 import amaranth from "./amaranth";
 import apple from "./apple";
 import apricot from "./apricot";
+import arugula from "./arugula";
 import asparagus from "./asparagus";
 import avocadoOil from "./avocado-oil";
 import avocado from "./avocado";
@@ -171,6 +172,7 @@ export const ZH_FOODS: Record<string, FoodL10n> = {
   [amaranth.slug]: amaranth,
   [apple.slug]: apple,
   [apricot.slug]: apricot,
+  [arugula.slug]: arugula,
   [asparagus.slug]: asparagus,
   [avocadoOil.slug]: avocadoOil,
   [avocado.slug]: avocado,
