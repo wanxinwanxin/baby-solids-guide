@@ -59,6 +59,19 @@ describe("customLogsToRelink", () => {
     ];
     expect(customLogsToRelink(logs)).toEqual({ a: "quail-egg", b: "napa-cabbage", c: "sweet-potato", d: "komatsuna" });
   });
+
+  it("joins the late-November 2026 food requests in the real catalog", () => {
+    const logs = [
+      log("a", "custom:bone marrow", "Bone marrow"),
+      log("b", "custom:pea sprouts", "pea sprouts"),
+      log("c", "custom:arugula", "Arugula"),
+      log("d", "custom:青菜", "青菜"),
+      log("e", "custom:紫shu", "紫shu"),
+    ];
+    // "紫shu" is 紫薯 caught halfway through the pinyin input; no food is
+    // called that, so it stays custom.
+    expect(customLogsToRelink(logs)).toEqual({ a: "bone-marrow", b: "pea-shoots", c: "arugula", d: "bok-choy" });
+  });
 });
 
 describe("relinkCustomFoods", () => {
