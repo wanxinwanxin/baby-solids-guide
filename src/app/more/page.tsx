@@ -4,8 +4,12 @@ import { pick } from "@/lib/i18n/config";
 import { getLocale } from "@/lib/i18n/server";
 import { chromeMsgs } from "@/lib/i18n/messages/chrome";
 import { moreMsgs } from "@/lib/i18n/messages/more";
+import { modulesMsgs } from "@/lib/i18n/messages/modules";
+import { CARE_MODULES, type ModuleId } from "@/lib/modules";
 import { InterventionCard } from "@/components/InterventionCard";
+import { IfModule } from "@/components/ModuleGate";
 import { ShareApp } from "@/components/ShareApp";
+import { TrackingCard } from "@/components/TrackingCard";
 import { TourButton } from "./TourButton";
 import { FeedbackMoreButton } from "./FeedbackMoreButton";
 
@@ -31,6 +35,7 @@ export default async function MorePage() {
   const locale = await getLocale();
   const t = pick(moreMsgs, locale);
   const nav = pick(chromeMsgs, locale);
+  const tm = pick(modulesMsgs, locale);
 
   const links: { href: string; label: string; desc: string }[] = [
     { href: "/foods", label: nav.navFoods, desc: t.descFoods },
@@ -41,10 +46,11 @@ export default async function MorePage() {
     { href: "/gallery", label: nav.navGallery, desc: t.descGallery },
     { href: "/safety", label: nav.navSafety, desc: t.descSafety },
   ];
-  const extras = [
-    { href: "/activities", label: nav.navActivities, desc: t.descActivities },
-    { href: "/sleep", label: nav.navSleep, desc: t.descSleep },
-    { href: "/care", label: nav.navCare, desc: t.descCare },
+  // The optional trackers: each row leaves when its modules are turned off.
+  const extras: { href: string; label: string; desc: string; modules: readonly ModuleId[] }[] = [
+    { href: "/activities", label: nav.navActivities, desc: t.descActivities, modules: ["activities"] },
+    { href: "/sleep", label: nav.navSleep, desc: t.descSleep, modules: ["sleep"] },
+    { href: "/care", label: nav.navCare, desc: t.descCare, modules: CARE_MODULES },
   ];
 
   const row = (l: { href: string; label: string; desc: string }) => (
@@ -74,10 +80,20 @@ export default async function MorePage() {
         <h2 className="font-data text-[12px] uppercase tracking-[0.12em] text-muted-foreground">
           {nav.navExtras}
         </h2>
-        {extras.map(row)}
+        {extras.map((l) => (
+          <IfModule key={l.href} any={l.modules}>
+            {row(l)}
+          </IfModule>
+        ))}
         <TourButton />
         <ShareApp />
         <FeedbackMoreButton />
+      </section>
+      <section id="tracking" className="scroll-mt-20 space-y-2">
+        <h2 className="font-data text-[12px] uppercase tracking-[0.12em] text-muted-foreground">
+          {tm.title}
+        </h2>
+        <TrackingCard />
       </section>
       {/* Deliberately last and unannounced: one family is trialing this. */}
       <InterventionCard />
