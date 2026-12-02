@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useHydrated } from "@/lib/hooks";
+import { useHydrated, useModules } from "@/lib/hooks";
+import { anyOn, CARE_MODULES, type ModuleId } from "@/lib/modules";
 import { useGuideStore } from "@/lib/storage/store";
 import { useSession } from "@/lib/auth-client";
 import { useAuthEnabled } from "@/components/SyncProvider";
@@ -15,6 +16,7 @@ import { FeedbackButton } from "@/components/FeedbackButton";
 import { startTour } from "@/components/Tour";
 import { useMsgs } from "@/lib/i18n/LocaleProvider";
 import { chromeMsgs } from "@/lib/i18n/messages/chrome";
+import { modulesMsgs } from "@/lib/i18n/messages/modules";
 import { tourMsgs } from "@/lib/i18n/messages/tour";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +26,12 @@ import { cn } from "@/lib/utils";
  * top bar keeps brand + Emergency + baby switcher.
  */
 type NavMsgs = ReturnType<typeof useMsgs<typeof chromeMsgs>>;
+
+/**
+ * A nav link. `modules` names the trackers it belongs to: the link shows
+ * while one of them is on (design/modules.md). No modules means solids.
+ */
+type NavLink = { href: string; label: string; modules?: readonly ModuleId[] };
 
 /**
  * The daily loop, in the order a parent lives it: what to feed today, what
@@ -51,10 +59,10 @@ const caregiverLinks = (t: NavMsgs) => [
  * Full day view promotes the whole-baby surfaces (sleep, bottles/diapers) into
  * the primary nav so they are no longer buried under "More".
  */
-const fullDayLinks = (t: NavMsgs) => [
+const fullDayLinks = (t: NavMsgs): NavLink[] => [
   { href: "/today", label: t.navToday },
-  { href: "/sleep", label: t.navSleepShort },
-  { href: "/care", label: t.navCareShort },
+  { href: "/sleep", label: t.navSleepShort, modules: ["sleep"] },
+  { href: "/care", label: t.navCareShort, modules: CARE_MODULES },
   { href: "/history", label: t.navHistory },
   { href: "/plan", label: t.navPlan },
 ];
@@ -68,10 +76,10 @@ const moreLinks = (t: NavMsgs) => [
 ];
 
 /** Auxiliary shelf: nice-to-haves that are not part of the feeding loop. */
-const extrasLinks = (t: NavMsgs) => [
-  { href: "/activities", label: t.navActivities },
-  { href: "/sleep", label: t.navSleep },
-  { href: "/care", label: t.navCare },
+const extrasLinks = (t: NavMsgs): NavLink[] => [
+  { href: "/activities", label: t.navActivities, modules: ["activities"] },
+  { href: "/sleep", label: t.navSleep, modules: ["sleep"] },
+  { href: "/care", label: t.navCare, modules: CARE_MODULES },
 ];
 
 /**
@@ -135,8 +143,10 @@ function BabySwitcher() {
 function MoreMenu({ pathname }: { pathname: string }) {
   const t = useMsgs(chromeMsgs);
   const tour = useMsgs(tourMsgs);
+  const tm = useMsgs(modulesMsgs);
+  const modules = useModules();
   const MORE = moreLinks(t);
-  const EXTRAS = extrasLinks(t);
+  const EXTRAS = extrasLinks(t).filter((l) => anyOn(modules, l.modules ?? []));
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -200,6 +210,7 @@ function MoreMenu({ pathname }: { pathname: string }) {
             {t.navExtras}
           </p>
           {EXTRAS.map(menuLink)}
+          {menuLink({ href: "/more#tracking", label: tm.title })}
           <button
             type="button"
             role="menuitem"
@@ -224,7 +235,9 @@ export function AppNav() {
   // render matches the server render.
   const caregiver = useGuideStore((s) => s.caregiverMode) && hydrated;
   const fullDay = useGuideStore((s) => s.fullDayMode) && hydrated;
-  const PRIMARY = caregiver ? caregiverLinks(t) : fullDay ? fullDayLinks(t) : primaryLinks(t);
+  const modules = useModules();
+  const links: NavLink[] = caregiver ? caregiverLinks(t) : fullDay ? fullDayLinks(t) : primaryLinks(t);
+  const PRIMARY = links.filter((l) => anyOn(modules, l.modules ?? []));
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur">

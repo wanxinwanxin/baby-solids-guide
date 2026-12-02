@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { correctedAgeMonths } from "@/lib/age";
-import { useActiveBaby, useHydrated } from "@/lib/hooks";
+import { useActiveBaby, useHydrated, useModules } from "@/lib/hooks";
+import { anyOn, CARE_MODULES, type ModuleId } from "@/lib/modules";
 import { useGuideStore } from "@/lib/storage/store";
 import { useMsgs } from "@/lib/i18n/LocaleProvider";
 import { chromeMsgs } from "@/lib/i18n/messages/chrome";
@@ -119,13 +120,23 @@ const CAREGIVER_TABS: Tab[] = [
   },
 ];
 
-/** Full day view: solids Today, sleep, and care get first-class tabs. */
-const FULL_DAY_TABS: Tab[] = [
-  TABS[0], // Today
-  { href: "/sleep", msgKey: "navSleepShort", icon: SLEEP_ICON },
-  { href: "/care", msgKey: "navCareShort", icon: CARE_ICON },
-  TABS[3], // More
-];
+const SLEEP_TAB: Tab = { href: "/sleep", msgKey: "navSleepShort", icon: SLEEP_ICON };
+const CARE_TAB: Tab = { href: "/care", msgKey: "navCareShort", icon: CARE_ICON };
+
+/**
+ * Full day view: solids Today, sleep, and care get first-class tabs. When
+ * the family turned sleep or every care module off (design/modules.md),
+ * History or Plan takes that slot back, so the bar keeps two tabs on each
+ * side of the log button.
+ */
+function fullDayTabs(modules: ReadonlySet<ModuleId>): Tab[] {
+  return [
+    TABS[0], // Today
+    modules.has("sleep") ? SLEEP_TAB : TABS[1], // or History
+    anyOn(modules, CARE_MODULES) ? CARE_TAB : TABS[2], // or Plan
+    TABS[3], // More
+  ];
+}
 
 export function MobileTabBar() {
   const m = useMsgs(chromeMsgs);
@@ -135,29 +146,35 @@ export function MobileTabBar() {
   const caregiver = useGuideStore((s) => s.caregiverMode) && hydrated;
   const fullDay = useGuideStore((s) => s.fullDayMode) && hydrated;
   const baby = useActiveBaby();
+  const modules = useModules();
   const [logOpen, setLogOpen] = useState(false);
   // Under 4 months no food can be logged (the app's hard floor for solids),
   // so the log button offers feeds, diapers, and sleep instead of the food
-  // log. Full day view always offers every domain, food first.
+  // log. Full day view always offers every domain, food first. A module the
+  // family turned off leaves the picker; with none left, the button is the
+  // plain food log again.
   const preSolids = hydrated && !!baby && correctedAgeMonths(baby, new Date()) < 4;
-  const careItems = [
-    { href: "/care#breast", label: q.logBreast },
-    { href: "/care#bottle", label: q.logBottle },
-    { href: "/care#diaper", label: q.logDiaper },
-    { href: "/sleep", label: q.logSleep },
-    { href: "/care#symptoms", label: q.logSymptom },
-  ];
-  const pickerItems = fullDay
-    ? [{ href: "/log", label: q.logFood }, ...careItems]
-    : preSolids
-      ? careItems
-      : null;
-  const sideTabs = fullDay ? FULL_DAY_TABS : TABS;
-  // In Full day view, Sleep and Care are dedicated tabs, so they no longer
-  // belong to the "More" tab's active set.
-  const morePrefixes = fullDay
-    ? MORE_PREFIXES.filter((p) => p !== "/sleep" && p !== "/care")
-    : MORE_PREFIXES;
+  const careItems = (
+    [
+      { href: "/care#breast", label: q.logBreast, module: "breastfeeding" },
+      { href: "/care#bottle", label: q.logBottle, module: "bottles" },
+      { href: "/care#diaper", label: q.logDiaper, module: "diapers" },
+      { href: "/sleep", label: q.logSleep, module: "sleep" },
+      { href: "/care#symptoms", label: q.logSymptom, module: "symptoms" },
+    ] satisfies { href: string; label: string; module: ModuleId }[]
+  ).filter((item) => modules.has(item.module));
+  const pickerItems =
+    careItems.length === 0
+      ? null
+      : fullDay
+        ? [{ href: "/log", label: q.logFood }, ...careItems]
+        : preSolids
+          ? careItems
+          : null;
+  const sideTabs = fullDay ? fullDayTabs(modules) : TABS;
+  // A page with its own tab no longer belongs to the "More" tab's active set
+  // (Sleep and Care in Full day view).
+  const morePrefixes = MORE_PREFIXES.filter((p) => !sideTabs.some((t) => t.href === p));
   const tab = (t: Tab) => {
     const active =
       t.href === "/more" && !caregiver
