@@ -6,6 +6,7 @@ import { allGuides } from "../../../content/guides";
 import { allergenPrograms } from "../../../content/allergens";
 import type { AllergenL10n, FoodL10n, GuideL10n, RecipeL10n } from "@/content-schema/l10n";
 import type { Locale } from "@/lib/i18n/config";
+import { anyOn, MODULE_IDS, type ModuleId } from "@/lib/modules";
 import { rankMatches } from "./rank";
 
 /**
@@ -37,7 +38,22 @@ export type ZhOverlays = {
   allergens: Record<string, AllergenL10n>;
 };
 
-type Feature = { href: string; en: string; zh: string; keywords: string[] };
+/**
+ * A destination. `modules` names the trackers it belongs to: it is found
+ * while one of them is on (design/modules.md). `moduleKeywords` are words
+ * that reach it only while that module is on, so "breastfeed" stops finding
+ * /care once breastfeeding is off while "diaper" still does.
+ */
+type Feature = {
+  href: string;
+  en: string;
+  zh: string;
+  keywords: string[];
+  modules?: readonly ModuleId[];
+  moduleKeywords?: Partial<Record<ModuleId, string[]>>;
+};
+
+const ALL_MODULES: ReadonlySet<ModuleId> = new Set(MODULE_IDS);
 
 /**
  * Hand-curated destinations with the words people actually reach for —
@@ -106,6 +122,7 @@ const FEATURES: Feature[] = [
     href: "/activities",
     en: "Activities",
     zh: "亲子活动",
+    modules: ["activities"],
     keywords: [
       "sing", "singing", "exercise", "tummy time", "outdoors", "play",
       "movement", "crawling", "rolling", "cruising", "milestones", "what to do with baby",
@@ -130,17 +147,23 @@ const FEATURES: Feature[] = [
     href: "/care",
     en: "Feeding & diapers",
     zh: "喂奶与尿布",
-    keywords: [
-      "formula", "bottle", "feed", "milk", "diaper", "poop", "pee", "nappy", "change",
-      "breastfeed", "breastfeeding", "nursing", "nurse", "breast milk", "left side", "right side",
-      "配方奶", "奶瓶", "喂奶", "奶量", "尿布", "换尿布", "大便", "小便", "拉屎",
-      "亲喂", "母乳", "哺乳", "喂母乳", "左侧", "右侧",
-    ],
+    modules: ["breastfeeding", "bottles", "diapers"],
+    keywords: [],
+    moduleKeywords: {
+      breastfeeding: [
+        "feed", "milk", "breastfeed", "breastfeeding", "nursing", "nurse", "breast milk",
+        "left side", "right side",
+        "喂奶", "亲喂", "母乳", "哺乳", "喂母乳", "左侧", "右侧",
+      ],
+      bottles: ["formula", "bottle", "feed", "milk", "breast milk", "配方奶", "奶瓶", "喂奶", "奶量", "母乳"],
+      diapers: ["diaper", "poop", "pee", "nappy", "change", "尿布", "换尿布", "大便", "小便", "拉屎"],
+    },
   },
   {
     href: "/care#symptoms",
     en: "Symptoms",
     zh: "症状",
+    modules: ["symptoms"],
     keywords: [
       "symptom", "sick", "illness", "ill", "unwell", "fever", "temperature", "cough", "cold",
       "runny nose", "congestion", "vomit", "thermometer", "medicine",
@@ -151,6 +174,7 @@ const FEATURES: Feature[] = [
     href: "/sleep",
     en: "Sleep windows",
     zh: "睡眠时段",
+    modules: ["sleep"],
     keywords: [
       "sleep", "nap", "naps", "bedtime", "wake window", "tired", "drowsy",
       "睡眠", "小睡", "午睡", "就寝", "哄睡", "清醒时长", "犯困",
@@ -188,23 +212,39 @@ const FEATURES: Feature[] = [
   },
 ];
 
-/** Destination entries alone — the dialog shows these before any query. */
-export function featureEntries(locale: Locale): SearchEntry[] {
-  return FEATURES.map((f) => ({
-    href: f.href,
-    name: locale === "zh" ? f.zh : f.en,
-    alt: [locale === "zh" ? f.en : f.zh, ...f.keywords],
-    group: "feature" as const,
-  }));
+/**
+ * Destination entries alone — the dialog shows these before any query.
+ * `enabled` is the set of modules that are on (design/modules.md); a
+ * destination of a module that is off is left out. Omitted, everything is on.
+ */
+export function featureEntries(
+  locale: Locale,
+  enabled: ReadonlySet<ModuleId> = ALL_MODULES,
+): SearchEntry[] {
+  return FEATURES.filter((f) => anyOn(enabled, f.modules ?? [])).map((f) => {
+    const moduleWords = Object.entries(f.moduleKeywords ?? {}).flatMap(([id, words]) =>
+      enabled.has(id as ModuleId) ? (words ?? []) : [],
+    );
+    return {
+      href: f.href,
+      name: locale === "zh" ? f.zh : f.en,
+      alt: [...new Set([locale === "zh" ? f.en : f.zh, ...f.keywords, ...moduleWords])],
+      group: "feature" as const,
+    };
+  });
 }
 
 /**
  * The full index. `zh` carries the lazily-loaded overlays so Chinese names
  * are searchable in the zh locale; pass null before they arrive (or in en)
- * and the English corpus is used alone.
+ * and the English corpus is used alone. `enabled` as in featureEntries.
  */
-export function buildSearchIndex(locale: Locale, zh: ZhOverlays | null): SearchEntry[] {
-  const entries: SearchEntry[] = featureEntries(locale);
+export function buildSearchIndex(
+  locale: Locale,
+  zh: ZhOverlays | null,
+  enabled: ReadonlySet<ModuleId> = ALL_MODULES,
+): SearchEntry[] {
+  const entries: SearchEntry[] = featureEntries(locale, enabled);
   for (const f of allFoods) {
     const overlay = zh?.foods[f.slug];
     const name = (locale === "zh" && overlay?.name) || f.name;

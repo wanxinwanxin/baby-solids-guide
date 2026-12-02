@@ -10,6 +10,7 @@ import {
   type SearchGroup,
   type ZhOverlays,
 } from "@/lib/search";
+import { useModules } from "@/lib/hooks";
 import { useLocale, useMsgs } from "@/lib/i18n/LocaleProvider";
 import { searchMsgs } from "@/lib/i18n/messages/search";
 import { tourMsgs } from "@/lib/i18n/messages/tour";
@@ -67,8 +68,10 @@ export default function SearchDialog({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const index = useMemo(() => buildSearchIndex(locale, zh), [locale, zh]);
-  const quickLinks = useMemo(() => featureEntries(locale), [locale]);
+  // A tracker the family turned off is not offered (design/modules.md).
+  const modules = useModules();
+  const index = useMemo(() => buildSearchIndex(locale, zh, modules), [locale, zh, modules]);
+  const quickLinks = useMemo(() => featureEntries(locale, modules), [locale, modules]);
   const q = query.trim();
   const hits = useMemo(() => (q ? searchEntries(index, q) : quickLinks), [index, quickLinks, q]);
 

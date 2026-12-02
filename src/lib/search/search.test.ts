@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSearchIndex, featureEntries, searchEntries } from "./index";
+import { enabledModules } from "@/lib/modules";
 import { rankMatches, scoreMatch } from "./rank";
 import { FOOD_CLASS_TERMS } from "../../../content/foods/search-classes";
 import { allFoods } from "../../../content/foods";
@@ -71,6 +72,45 @@ describe("app-wide search", () => {
     const hrefs = features.map((f) => f.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
     for (const h of hrefs) expect(h.startsWith("/")).toBe(true);
+  });
+});
+
+describe("search leaves out the modules a family turned off (design/modules.md)", () => {
+  const hrefs = (entries: { href: string }[]) => entries.map((e) => e.href);
+
+  it("offers every tracker by default", () => {
+    const all = hrefs(featureEntries("en"));
+    for (const h of ["/care", "/care#symptoms", "/sleep", "/activities"]) expect(all).toContain(h);
+    expect(hrefs(featureEntries("en", enabledModules(null)))).toEqual(all);
+  });
+
+  it("drops a destination whose only module is off", () => {
+    const on = enabledModules({ modulesOff: ["sleep", "activities", "symptoms"] });
+    const quick = hrefs(featureEntries("en", on));
+    expect(quick).not.toContain("/sleep");
+    expect(quick).not.toContain("/activities");
+    expect(quick).not.toContain("/care#symptoms");
+    expect(quick).toContain("/care");
+    const index = buildSearchIndex("en", null, on);
+    expect(hrefs(searchEntries(index, "nap"))).not.toContain("/sleep");
+    expect(hrefs(searchEntries(index, "fever"))).not.toContain("/care#symptoms");
+  });
+
+  it("stops matching breastfeeding words once breastfeeding is off, and keeps diaper words", () => {
+    const on = enabledModules({ modulesOff: ["breastfeeding"] });
+    const index = buildSearchIndex("en", null, on);
+    expect(hrefs(searchEntries(index, "nursing"))).not.toContain("/care");
+    expect(hrefs(searchEntries(index, "diaper"))).toContain("/care");
+    expect(hrefs(searchEntries(index, "formula"))).toContain("/care");
+    // Breast milk still goes in a bottle.
+    expect(hrefs(searchEntries(index, "breast milk"))).toContain("/care");
+    expect(hrefs(searchEntries(buildSearchIndex("en", null), "nursing"))).toContain("/care");
+  });
+
+  it("drops /care once its feeding and diaper modules are all off", () => {
+    const on = enabledModules({ modulesOff: ["breastfeeding", "bottles", "diapers"] });
+    expect(hrefs(featureEntries("en", on))).not.toContain("/care");
+    expect(hrefs(featureEntries("en", on))).toContain("/care#symptoms");
   });
 });
 
