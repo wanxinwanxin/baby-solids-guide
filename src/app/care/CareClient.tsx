@@ -8,7 +8,10 @@ import {
   useActiveSleepSessions,
   useHydrated,
   useIntervention,
+  useModules,
 } from "@/lib/hooks";
+import { anyOn, CARE_MODULES } from "@/lib/modules";
+import { ModuleOffNote } from "@/components/ModuleGate";
 import { fmt, type Locale } from "@/lib/i18n/config";
 import { useLocale, useMsgs } from "@/lib/i18n/LocaleProvider";
 import { careMsgs } from "@/lib/i18n/messages/care";
@@ -367,6 +370,9 @@ export function CareClient() {
   const baby = useActiveBaby();
   const locale = useLocale();
   const t = useMsgs(careMsgs);
+  // The trackers the family turned off leave this page (design/modules.md);
+  // the day lists below keep every past entry.
+  const modules = useModules();
 
   const iv = useMsgs(interventionMsgs);
   const careLogs = useActiveCareLogs();
@@ -500,6 +506,15 @@ export function CareClient() {
     );
   }
 
+  if (!anyOn(modules, CARE_MODULES)) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <h1 className="text-2xl font-bold">{t.heading}</h1>
+        <ModuleOffNote modules={CARE_MODULES} />
+      </div>
+    );
+  }
+
   const basePresets = unit === "ml" ? ML_PRESETS : OZ_PRESETS;
   const planTarget = feed && feed.state !== "done" && unit === "ml" ? feed.targetMl : null;
   const presets =
@@ -560,157 +575,165 @@ export function CareClient() {
         <FeedPlanBand plan={plan} careLogs={careLogs} babyId={baby.id} now={now} morningWakeMs={morningWakeMs} />
       )}
 
-      <BreastfeedCard babyId={baby.id} careLogs={careLogs} todayLogs={todayLogs} now={now} />
+      {modules.has("breastfeeding") && (
+        <BreastfeedCard babyId={baby.id} careLogs={careLogs} todayLogs={todayLogs} now={now} />
+      )}
 
-      <Card id="bottle" className="scroll-mt-20">
-        <CardHeader>
-          <CardTitle>{t.formulaTitle}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.milkLabel}>
-            <span className="text-sm font-medium">{t.milkLabel}</span>
-            {MILKS.map((m) => (
-              <Chip key={m} active={milk === m} onClick={() => setMilkChoice(m)}>
-                {m === "breast_milk" ? t.milkBreast : t.milkFormula}
-              </Chip>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium">{t.amountLabel}</span>
-            {(["ml", "oz"] as const).map((u) => (
-              <Chip
-                key={u}
-                active={unit === u}
-                onClick={() => {
-                  setUnit(u);
-                  setAmount(null);
-                  setCustomText("");
+      {modules.has("bottles") && (
+        <Card id="bottle" className="scroll-mt-20">
+          <CardHeader>
+            <CardTitle>{t.formulaTitle}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.milkLabel}>
+              <span className="text-sm font-medium">{t.milkLabel}</span>
+              {MILKS.map((m) => (
+                <Chip key={m} active={milk === m} onClick={() => setMilkChoice(m)}>
+                  {m === "breast_milk" ? t.milkBreast : t.milkFormula}
+                </Chip>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">{t.amountLabel}</span>
+              {(["ml", "oz"] as const).map((u) => (
+                <Chip
+                  key={u}
+                  active={unit === u}
+                  onClick={() => {
+                    setUnit(u);
+                    setAmount(null);
+                    setCustomText("");
+                  }}
+                >
+                  {u}
+                </Chip>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {presets.map((v) => (
+                <Chip
+                  key={v}
+                  active={amount === v && customText === ""}
+                  onClick={() => {
+                    setAmount(v);
+                    setCustomText("");
+                  }}
+                >
+                  {v === planTarget ? fmt(iv.planTargetChip, { ml: v }) : `${v} ${unit}`}
+                </Chip>
+              ))}
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={1}
+                aria-label={t.customAmount}
+                placeholder={t.customAmount}
+                value={customText}
+                onChange={(e) => {
+                  setCustomText(e.target.value);
+                  const v = Number(e.target.value);
+                  setAmount(Number.isFinite(v) && v > 0 && v <= 2000 ? v : null);
                 }}
-              >
-                {u}
-              </Chip>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {presets.map((v) => (
-              <Chip
-                key={v}
-                active={amount === v && customText === ""}
-                onClick={() => {
-                  setAmount(v);
-                  setCustomText("");
-                }}
-              >
-                {v === planTarget ? fmt(iv.planTargetChip, { ml: v }) : `${v} ${unit}`}
-              </Chip>
-            ))}
-            <Input
-              type="number"
-              inputMode="decimal"
-              min={1}
-              aria-label={t.customAmount}
-              placeholder={t.customAmount}
-              value={customText}
-              onChange={(e) => {
-                setCustomText(e.target.value);
-                const v = Number(e.target.value);
-                setAmount(Number.isFinite(v) && v > 0 && v <= 2000 ? v : null);
-              }}
-              className="w-28"
+                className="w-28"
+              />
+            </div>
+            <Textarea
+              aria-label={t.noteLabel}
+              rows={2}
+              maxLength={NOTE_MAX}
+              placeholder={t.notePlaceholder}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
             />
-          </div>
-          <Textarea
-            aria-label={t.noteLabel}
-            rows={2}
-            maxLength={NOTE_MAX}
-            placeholder={t.notePlaceholder}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <TimeConfirm
-            id="log-bottle"
-            buttonLabel={t.logBottleBtn}
-            fieldLabel={t.fedAt}
-            confirmLabel={t.saveChanges}
-            disabled={amount === null}
-            validate={notFuture}
-            onConfirm={(d) => {
-              if (amount === null) return;
-              // In intervention mode, freeze which window this bottle answers
-              // and the target it is measured against.
-              const wi = plan ? nearestWindow(plan.feedWindows, d.getTime()) : -1;
-              const stamp =
-                plan && wi >= 0
-                  ? {
-                      plan: {
-                        windowAt: new Date(clockOn(d, plan.feedWindows[wi].at)).toISOString(),
-                        targetMl: plan.feedWindows[wi].ml,
-                      },
-                    }
-                  : {};
-              addCareLog({
-                id: newId(),
-                babyId: baby.id,
-                kind: "formula",
-                at: d.toISOString(),
-                amount: { value: amount, unit },
-                milk,
-                ...(note.trim() ? { notes: note.trim().slice(0, NOTE_MAX) } : {}),
-                ...stamp,
-              });
-              setNote("");
-            }}
-          />
-        </CardContent>
-      </Card>
+            <TimeConfirm
+              id="log-bottle"
+              buttonLabel={t.logBottleBtn}
+              fieldLabel={t.fedAt}
+              confirmLabel={t.saveChanges}
+              disabled={amount === null}
+              validate={notFuture}
+              onConfirm={(d) => {
+                if (amount === null) return;
+                // In intervention mode, freeze which window this bottle answers
+                // and the target it is measured against.
+                const wi = plan ? nearestWindow(plan.feedWindows, d.getTime()) : -1;
+                const stamp =
+                  plan && wi >= 0
+                    ? {
+                        plan: {
+                          windowAt: new Date(clockOn(d, plan.feedWindows[wi].at)).toISOString(),
+                          targetMl: plan.feedWindows[wi].ml,
+                        },
+                      }
+                    : {};
+                addCareLog({
+                  id: newId(),
+                  babyId: baby.id,
+                  kind: "formula",
+                  at: d.toISOString(),
+                  amount: { value: amount, unit },
+                  milk,
+                  ...(note.trim() ? { notes: note.trim().slice(0, NOTE_MAX) } : {}),
+                  ...stamp,
+                });
+                setNote("");
+              }}
+            />
+          </CardContent>
+        </Card>
+      )}
 
-      <Card id="diaper" className="scroll-mt-20">
-        <CardHeader>
-          <CardTitle>{t.diaperTitle}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {DIAPER_KINDS.map((k) => (
-              <Chip key={k} active={diaperKind === k} onClick={() => setDiaperKind(k)}>
-                <span aria-hidden="true" className="mr-1">
-                  {DIAPER_EMOJI[k]}
-                </span>
-                {kindLabels[k]}
-              </Chip>
-            ))}
-          </div>
-          <Textarea
-            aria-label={t.noteLabel}
-            rows={2}
-            maxLength={NOTE_MAX}
-            placeholder={t.diaperNotePlaceholder}
-            value={diaperNote}
-            onChange={(e) => setDiaperNote(e.target.value)}
-          />
-          <TimeConfirm
-            id="log-diaper"
-            buttonLabel={t.logDiaperBtn}
-            fieldLabel={t.changedAt}
-            confirmLabel={t.saveChanges}
-            disabled={diaperKind === null}
-            validate={notFuture}
-            onConfirm={(d) => {
-              if (!diaperKind) return;
-              addCareLog({
-                id: newId(),
-                babyId: baby.id,
-                kind: "diaper",
-                at: d.toISOString(),
-                diaper: diaperKind,
-                ...(diaperNote.trim() ? { notes: diaperNote.trim().slice(0, NOTE_MAX) } : {}),
-              });
-              setDiaperNote("");
-            }}
-          />
-        </CardContent>
-      </Card>
+      {modules.has("diapers") && (
+        <Card id="diaper" className="scroll-mt-20">
+          <CardHeader>
+            <CardTitle>{t.diaperTitle}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {DIAPER_KINDS.map((k) => (
+                <Chip key={k} active={diaperKind === k} onClick={() => setDiaperKind(k)}>
+                  <span aria-hidden="true" className="mr-1">
+                    {DIAPER_EMOJI[k]}
+                  </span>
+                  {kindLabels[k]}
+                </Chip>
+              ))}
+            </div>
+            <Textarea
+              aria-label={t.noteLabel}
+              rows={2}
+              maxLength={NOTE_MAX}
+              placeholder={t.diaperNotePlaceholder}
+              value={diaperNote}
+              onChange={(e) => setDiaperNote(e.target.value)}
+            />
+            <TimeConfirm
+              id="log-diaper"
+              buttonLabel={t.logDiaperBtn}
+              fieldLabel={t.changedAt}
+              confirmLabel={t.saveChanges}
+              disabled={diaperKind === null}
+              validate={notFuture}
+              onConfirm={(d) => {
+                if (!diaperKind) return;
+                addCareLog({
+                  id: newId(),
+                  babyId: baby.id,
+                  kind: "diaper",
+                  at: d.toISOString(),
+                  diaper: diaperKind,
+                  ...(diaperNote.trim() ? { notes: diaperNote.trim().slice(0, NOTE_MAX) } : {}),
+                });
+                setDiaperNote("");
+              }}
+            />
+          </CardContent>
+        </Card>
+      )}
 
-      <SymptomsCard babyId={baby.id} birthDate={baby.birthDate} careLogs={careLogs} now={now} />
+      {modules.has("symptoms") && (
+        <SymptomsCard babyId={baby.id} birthDate={baby.birthDate} careLogs={careLogs} now={now} />
+      )}
 
       <Card>
         <CardHeader>
@@ -746,7 +769,7 @@ export function CareClient() {
         </CardContent>
       </Card>
 
-      <FeedHistory />
+      {modules.has("bottles") && <FeedHistory />}
 
       <Card>
         <CardHeader>

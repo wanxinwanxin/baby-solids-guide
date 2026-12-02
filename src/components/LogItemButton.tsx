@@ -1,6 +1,6 @@
 "use client";
 
-import { useActiveActivityLogs, useActiveBaby, useHydrated } from "@/lib/hooks";
+import { useActiveActivityLogs, useActiveBaby, useHydrated, useModules } from "@/lib/hooks";
 import { todayIso } from "@/lib/food-utils";
 import { newId, useGuideStore } from "@/lib/storage/store";
 import type { ActivityId } from "@/lib/storage/types";
@@ -13,9 +13,10 @@ import { cn } from "@/lib/utils";
  * again the same day undoes it.
  *
  * Renders nothing until a profile exists — the shelves stay plain reading
- * pages for a guest. The labels arrive already resolved, because the pages
- * that use this are server components and each one names the action
- * differently ("Read this to baby", "Did this today").
+ * pages for a guest — and nothing while the family has the activities
+ * module turned off (design/modules.md). The labels arrive already
+ * resolved, because the pages that use this are server components and each
+ * one names the action differently ("Read this to baby", "Did this today").
  */
 export function LogItemButton({
   activity,
@@ -35,8 +36,9 @@ export function LogItemButton({
   const activityLogs = useActiveActivityLogs();
   const addActivityLog = useGuideStore((s) => s.addActivityLog);
   const deleteActivityLog = useGuideStore((s) => s.deleteActivityLog);
+  const activitiesOn = useModules().has("activities");
 
-  if (!hydrated || !baby) return null;
+  if (!hydrated || !baby || !activitiesOn) return null;
 
   const today = todayIso();
   const existing = activityLogs.find(

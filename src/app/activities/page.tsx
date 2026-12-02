@@ -3,6 +3,7 @@ import Link from "next/link";
 import { pick } from "@/lib/i18n/config";
 import { getLocale } from "@/lib/i18n/server";
 import { activitiesMsgs } from "@/lib/i18n/messages/activities";
+import { IfModule, ModuleOffNote } from "@/components/ModuleGate";
 import { ActivityHistory } from "./ActivityHistory";
 import { ActivityQuickLog } from "./ActivityQuickLog";
 import { MovementShelf } from "./MovementShelf";
@@ -61,7 +62,11 @@ export default async function ActivitiesPage({
         </p>
       </div>
 
-      <ActivityQuickLog />
+      {/* With activities turned off (design/modules.md), the tracker gives
+          way to a note, and the shelves below stay as reading pages. */}
+      <IfModule any={["activities"]} fallback={<ModuleOffNote modules={["activities"]} />}>
+        <ActivityQuickLog />
+      </IfModule>
       <nav aria-label={t.collectionLabel} className="flex gap-2 border-b pb-3">
         {[
           { href: "/activities", label: t.catalogTitle, active: !everyday },
@@ -73,7 +78,9 @@ export default async function ActivitiesPage({
         </Link>)}
       </nav>
       {everyday ? <MovementShelf locale={locale} area={area} /> : <BabySparksShelf locale={locale} area={area} age={age} query={query} />}
-      <ActivityHistory />
+      <IfModule any={["activities"]}>
+        <ActivityHistory />
+      </IfModule>
     </div>
   );
 }

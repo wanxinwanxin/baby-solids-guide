@@ -9,7 +9,9 @@ import {
   useActiveSleepSessions,
   useHydrated,
   useIntervention,
+  useModules,
 } from "@/lib/hooks";
+import { ModuleOffNote } from "@/components/ModuleGate";
 import { fmt } from "@/lib/i18n/config";
 import { useLocale, useMsgs } from "@/lib/i18n/LocaleProvider";
 import { interventionMsgs } from "@/lib/i18n/messages/intervention";
@@ -52,6 +54,7 @@ export function SleepClient() {
   const iv = useMsgs(interventionMsgs);
   const plan = useIntervention();
   const careLogs = useActiveCareLogs();
+  const sleepOn = useModules().has("sleep");
 
   // Sessions live in the synced family store; the wake anchor stays local.
   const babySessions = useActiveSleepSessions();
@@ -116,6 +119,16 @@ export function SleepClient() {
             </Link>
           </AlertDescription>
         </Alert>
+      </div>
+    );
+  }
+
+  // The family turned sleep off (design/modules.md): say so, and offer it back.
+  if (!sleepOn) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <h1 className="text-2xl font-bold">{t.heading}</h1>
+        <ModuleOffNote modules={["sleep"]} />
       </div>
     );
   }
