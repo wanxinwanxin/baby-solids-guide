@@ -12,7 +12,9 @@ import {
   useActiveOverrides,
   useActivePlan,
   useHydrated,
+  useModules,
 } from "@/lib/hooks";
+import type { ModuleId } from "@/lib/modules";
 import { recommend } from "@/lib/engine";
 import { shouldNudgeBackup, snoozeUntil } from "@/lib/backup-nudge";
 import { pendingCheckIns } from "@/lib/checkins";
@@ -98,6 +100,7 @@ export default function TodayPage() {
   const overrides = useActiveOverrides();
   const plan = useActivePlan();
   const checkIns = useActiveCheckIns();
+  const modules = useModules();
   const saveBaby = useGuideStore((s) => s.saveBaby);
   const setTextureStage = useGuideStore((s) => s.setTextureStage);
   const resolveCheckIn = useGuideStore((s) => s.resolveCheckIn);
@@ -256,6 +259,15 @@ export default function TodayPage() {
   // ——— State B: gated (not quite solids time) ———
   if (rec.gate === "not-ready") {
     const canSelfSelect = age >= 4 && !baby.readiness.earlyStartApproved;
+    // Only the trackers the family keeps on (design/modules.md).
+    const careLinks = (
+      [
+        { href: "/care#breast", label: fd.logBreast, module: "breastfeeding" },
+        { href: "/care#bottle", label: fd.logBottle, module: "bottles" },
+        { href: "/care#diaper", label: fd.logDiaper, module: "diapers" },
+        { href: "/sleep", label: fd.logSleep, module: "sleep" },
+      ] satisfies { href: string; label: string; module: ModuleId }[]
+    ).filter((l) => modules.has(l.module));
     return (
       <div className="mx-auto max-w-lg space-y-5">
         <div className="space-y-2">
@@ -278,26 +290,23 @@ export default function TodayPage() {
           </ul>
         </div>
 
-        <div className="space-y-3 rounded-2xl bg-card p-5 ring-1 ring-border">
-          <h2 className="text-lg font-bold tracking-tight">{t.gatedCareTitle}</h2>
-          <p className="text-sm text-muted-foreground">{t.gatedCareBody}</p>
-          <div className="flex flex-wrap gap-2">
-            {[
-              { href: "/care#breast", label: fd.logBreast },
-              { href: "/care#bottle", label: fd.logBottle },
-              { href: "/care#diaper", label: fd.logDiaper },
-              { href: "/sleep", label: fd.logSleep },
-            ].map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium hover:border-primary/60"
-              >
-                {l.label}
-              </Link>
-            ))}
+        {careLinks.length > 0 && (
+          <div className="space-y-3 rounded-2xl bg-card p-5 ring-1 ring-border">
+            <h2 className="text-lg font-bold tracking-tight">{t.gatedCareTitle}</h2>
+            <p className="text-sm text-muted-foreground">{t.gatedCareBody}</p>
+            <div className="flex flex-wrap gap-2">
+              {careLinks.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium hover:border-primary/60"
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="space-y-3 rounded-2xl bg-card p-5 ring-1 ring-border">
           <div className="flex items-center justify-between gap-2">

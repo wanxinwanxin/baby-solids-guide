@@ -11,7 +11,9 @@ import {
   useActiveLogs,
   useActiveSleepSessions,
   useIntervention,
+  useModules,
 } from "@/lib/hooks";
+import { widgetOn } from "@/lib/modules";
 import { formatNursingSeconds, nursingTotals } from "@/lib/care/nursing";
 import { recentSymptomLogs } from "@/lib/care/symptoms";
 import { useSymptomEntryText } from "@/lib/care/use-symptom-text";
@@ -146,6 +148,12 @@ export function FullDayToday({
   const dismissNotice = useGuideStore((s) => s.dismissNotice);
   const [editing, setEditing] = useState(false);
   const layout = useMemo(() => normalizeTodayLayout(savedLayout), [savedLayout]);
+  // A card of a module the family turned off neither shows nor appears in
+  // the editor; it keeps its saved place for when the module comes back.
+  const modules = useModules();
+  const available = (id: TodayWidgetId) => widgetOn(modules, id);
+  const breastOn = modules.has("breastfeeding");
+  const bottlesOn = modules.has("bottles");
 
   const now = useMemo(() => new Date(), []);
   const today = todayIso();
@@ -404,13 +412,15 @@ export function FullDayToday({
         title={t.feedingTitle}
         value={
           [
-            breastToday.count > 0
+            breastOn && breastToday.count > 0
               ? fmt(t.breastfeedsToday, {
                   n: breastToday.count,
                   dur: formatNursingSeconds(breastToday.leftSec + breastToday.rightSec, locale),
                 })
               : null,
-            bottles.length > 0 ? fmt(t.bottlesToday, { n: bottles.length, total: bottleTotals }) : null,
+            bottlesOn && bottles.length > 0
+              ? fmt(t.bottlesToday, { n: bottles.length, total: bottleTotals })
+              : null,
           ]
             .filter(Boolean)
             .join(" · ") || t.noneYet
@@ -478,13 +488,17 @@ export function FullDayToday({
     todo: { title: t.toDoTitle, body: t.cardTodoBody, icon: "✅" },
     solids: { title: t.solidsTitle, body: t.cardSolidsBody, icon: "🥄" },
     sleep: { title: t.sleepTitle, body: t.cardSleepBody, icon: "🌙" },
-    feeding: { title: t.feedingTitle, body: t.cardFeedingBody, icon: "🍼" },
+    feeding: {
+      title: t.feedingTitle,
+      body: breastOn && bottlesOn ? t.cardFeedingBody : bottlesOn ? t.cardBottlesBody : t.cardBreastBody,
+      icon: "🍼",
+    },
     diapers: { title: t.diapersTitle, body: t.cardDiapersBody, icon: "💧" },
     activities: { title: t.activitiesTitle, body: t.cardActivitiesBody, icon: "🎈" },
     symptoms: { title: t.symptomsTitle, body: t.cardSymptomsBody, icon: "🤒" },
   };
 
-  const blocks = layoutBlocks(layout);
+  const blocks = layoutBlocks(layout, available);
   const openEditor = () => {
     dismissNotice(LAYOUT_TIP_KEY);
     setEditing(true);
@@ -538,6 +552,7 @@ export function FullDayToday({
       {editing ? (
         <TodayLayoutEditor
           layout={layout}
+          available={available}
           names={cardNames}
           onChange={setTodayLayout}
           onReset={() => setTodayLayout(null)}

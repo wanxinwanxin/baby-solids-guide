@@ -109,6 +109,9 @@ export const fullDayMsgs = {
   cardSolidsBody: { en: "Foods eaten today", zh: "今天吃过的辅食" },
   cardSleepBody: { en: "Sleep so far and the next window", zh: "今天的睡眠和下一个入睡窗口" },
   cardFeedingBody: { en: "Bottles and breastfeeds today", zh: "今天的奶瓶和亲喂" },
+  // The Feeding card when one of its two modules is off (design/modules.md).
+  cardBottlesBody: { en: "Bottles today", zh: "今天的奶瓶" },
+  cardBreastBody: { en: "Breastfeeds today", zh: "今天的亲喂" },
   cardDiapersBody: { en: "Diaper changes today", zh: "今天换尿布的次数" },
   cardActivitiesBody: { en: "Activities done today", zh: "今天做过的亲子活动" },
   cardSymptomsBody: {
